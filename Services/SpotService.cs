@@ -19,7 +19,13 @@ public class SpotResults
 public class SpotService
 {
     private readonly DataStore _store;
-    public SpotService(DataStore store) => _store = store;
+    private readonly AppState _appState;
+
+    public SpotService(DataStore store, AppState appState)
+    {
+        _store = store;
+        _appState = appState;
+    }
 
     public List<Building> GetBuildings()
     {
@@ -109,6 +115,7 @@ public class SpotService
                 string.IsNullOrWhiteSpace(comment) ? null : comment.Trim());
             _store.Reports.Add(report);
             spot.ApplyReport(report);
+            _appState.RecordReport();
             return report;
         }
     }

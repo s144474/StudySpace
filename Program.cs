@@ -22,6 +22,16 @@ builder.Services.AddSession(options =>
     options.Cookie.IsEssential = true;
 });
 
+//State management (Q1.2)
+//Application state: one object for the whole application, shared by every user.
+builder.Services.AddSingleton<AppState>();
+//Cache state: IMemoryCache keeps the campus snapshot for five minutes for all users.
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<CampusSnapshotCache>();
+
+//Database access (Q2): ADO.NET reads the SQL Server views through this service.
+builder.Services.AddScoped<CampusDb>();
+
 //Application services
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<DataStore>();

@@ -124,6 +124,19 @@ h1, h2, h3, .navbar-brand { font-family: 'Fraunces', Georgia, serif; letter-spac
 
 /* footer */
 .site-footer { background: var(--ss-navy-dark); color: rgba(255,255,255,.7); font-size: .85rem; padding: 1rem 0; border-top: 3px solid var(--ss-gold); }
+.site-footer-state { margin-top: .65rem; padding-top: .6rem; border-top: 1px solid rgba(255,255,255,.12); font-size: .78rem; color: rgba(255,255,255,.55); }
+.site-footer-state strong { color: rgba(255,255,255,.78); font-weight: 600; }
+
+/* state management strip (Q1.2: cache state + cookie shortcut) */
+.state-strip {
+    display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: flex-start;
+    background: #fff; border: 1px solid var(--ss-line); border-left: 4px solid var(--ss-navy);
+    border-radius: var(--bs-border-radius); padding: .9rem 1.1rem;
+}
+.state-strip-main { min-width: 16rem; flex: 1 1 22rem; }
+.state-strip-side { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
+.state-strip-title { font-weight: 600; color: var(--ss-navy); margin-bottom: .2rem; }
+.state-strip-title .badge { font-weight: 500; font-size: .68rem; vertical-align: middle; }
 
 /* validation */
 .input-validation-error, .form-control.is-invalid, .form-select.is-invalid { border-color: #dc3545 !important; background-image: none; }

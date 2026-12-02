@@ -1,3 +1,4 @@
+@inject StudySpace.Services.AppState AppState
 @{
     var path = Context.Request.Path;
     string Active(string prefix, bool exact = false) =>
@@ -32,6 +33,7 @@
                         <li class="nav-item"><a class="nav-link @(Active("/Spots") + (path == "/" ? "active" : ""))" asp-page="/Spots/Index">Find a spot</a></li>
                         <li class="nav-item"><a class="nav-link @Active("/Reservations/Create", true)" asp-page="/Reservations/Create">Book a room</a></li>
                         <li class="nav-item"><a class="nav-link @Active("/Reservations", true)" asp-page="/Reservations/Index">My reservations</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("/Insights")" asp-page="/Insights/Index"><i class="bi bi-database me-1"></i>Campus insights</a></li>
                         @if (isAdmin)
                         {
                             <li class="nav-item"><a class="nav-link @Active("/Admin")" asp-page="/Admin/Dashboard"><i class="bi bi-speedometer2 me-1"></i>Admin</a></li>
@@ -91,6 +93,14 @@
         <div class="container d-flex flex-column flex-md-row justify-content-between gap-2">
             <span>StudySpace: Campus Quiet Study Spot Finder</span>
             <span>COMP4701 Web Application Development, Sultan Qaboos University</span>
+        </div>
+        <div class="container site-footer-state">
+            <i class="bi bi-hdd-network me-1"></i>
+            <strong>Application state (shared by all users):</strong>
+            @AppState.TotalPageVisits page views &middot;
+            @AppState.TotalReservations reservations &middot;
+            @AppState.TotalReports live reports &middot;
+            running since @AppState.StartedAt.ToString("HH:mm") (@AppState.UptimeText())
         </div>
     </footer>
 

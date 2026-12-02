@@ -1,0 +1,216 @@
+@page "/Insights"
+@model StudySpace.Pages.Insights.IndexModel
+@{
+    ViewData["Title"] = "Campus insights";
+}
+
+@section PageHeader {
+    <h1>Campus insights</h1>
+    <p>Live report built by the SQL Server views <code>vw_SpotOverview</code> and <code>vw_ReservationDetails</code>.</p>
+}
+
+@if (!Model.IsConfigured)
+{
+    <div class="alert alert-warning">
+        <i class="bi bi-database-exclamation me-2"></i>
+        No connection string named <code>StudySpaceDB</code> was found in <code>appsettings.json</code>.
+    </div>
+}
+else if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert alert-warning">
+        <h2 class="h6 alert-heading"><i class="bi bi-database-exclamation me-2"></i>The database view is not available yet</h2>
+        <p class="mb-2">@Model.Error</p>
+        <p class="mb-0 small">
+            Run <code>Database/StudySpaceDB.sql</code> once against <code>(localdb)\MSSQLLocalDB</code>
+            (Visual Studio &rsaquo; SQL Server Object Explorer &rsaquo; New Query), then reload this page.
+        </p>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-tile">
+            <div class="stat-number">@Model.ViewRowCount</div>
+            <div class="stat-label">Rows in the view (ExecuteScalar)</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-tile">
+            <div class="stat-number">@Model.UpcomingTotal</div>
+            <div class="stat-label">Upcoming booked slots</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-tile">
+            <div class="stat-number">@Model.LiveCount</div>
+            <div class="stat-label">Spots with a fresh live report</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-tile">
+            <div class="stat-number">@(Model.FromCache ? "cache" : "SQL")</div>
+            <div class="stat-label">
+                @(Model.CachedAt.HasValue ? $"Read at {Model.CachedAt:HH:mm:ss}" : "Not read yet")
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-table me-1"></i>dbo.vw_SpotOverview</span>
+        <span class="small text-muted">Buildings ⨝ StudySpots ⨝ Reservations ⨝ StatusReports</span>
+    </div>
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-auto">
+                    <label class="form-label mb-1" for="building">Building</label>
+                    <select id="building" name="building" class="form-select form-select-sm">
+                        <option value="">All buildings</option>
+                        @foreach (var building in Model.Buildings)
+                        {
+                            <option value="@building" selected="@(string.Equals(building, Model.Building, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@building</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-auto"><button type="submit" class="btn btn-primary btn-sm">Show</button></div>
+                <div class="col-auto"><a class="btn btn-outline-secondary btn-sm" asp-page="/Insights/Index">Clear</a></div>
+            </form>
+            <form method="post" asp-page-handler="Refresh" class="mb-0">
+                <input type="hidden" name="building" value="@Model.Building" />
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Re-read from SQL Server
+                </button>
+            </form>
+        </div>
+
+        @if (!Model.Rows.Any())
+        {
+            <p class="text-muted mb-0">No rows to display. Run the database script and reload this page.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-studyspace align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Spot</th>
+                            <th>Building</th>
+                            <th>Noise policy</th>
+                            <th>Live noise</th>
+                            <th>Occupancy</th>
+                            <th class="text-end">Bookings (upcoming / total)</th>
+                            <th>Last report</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            <tr class="@(row.IsActive ? "" : "row-disabled")">
+                                <td>
+                                    <div class="fw-semibold">@row.SpotName</div>
+                                    <div class="small text-muted">room @row.RoomNumber &middot; @row.MaxCapacity seats</div>
+                                </td>
+                                <td>@row.BuildingName<div class="small text-muted">@row.CampusZone</div></td>
+                                <td><span class="badge @row.NoiseCategory.BadgeClass()">@row.NoiseCategory</span></td>
+                                <td>
+                                    @if (row.CurrentOccupancy is not null)
+                                    {
+                                        <span class="badge @row.EffectiveNoise.BadgeClass()">@row.EffectiveNoise</span>
+                                        <span class="badge bg-light text-dark">live</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">no fresh report</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (row.CurrentOccupancy is not null)
+                                    {
+                                        <span class="badge @row.CurrentOccupancy.Value.BadgeClass()">@row.CurrentOccupancy</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">&mdash;</span>
+                                    }
+                                </td>
+                                <td class="text-end">@row.UpcomingReservations / @row.TotalReservations</td>
+                                <td class="small text-muted">@row.DaysSinceReport</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="small text-muted mt-2 mb-0">
+                @Model.Rows.Count of @Model.AllRows.Count spots shown.
+                "Live" values come from the latest visible status report when it is at most 90 minutes old.
+            </p>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-bar-chart me-1"></i>Bookings per building</div>
+            <div class="card-body">
+                @if (!Model.BuildingBookings.Any())
+                {
+                    <p class="text-muted mb-0">No data.</p>
+                }
+                else
+                {
+                    @foreach (var row in Model.BuildingBookings)
+                    {
+                        var max = Math.Max(1, Model.BuildingBookings.Max(b => b.Reservations));
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small">
+                                <span>@row.BuildingName <span class="text-muted">(@row.Spots spots)</span></span>
+                                <span>@row.Reservations</span>
+                            </div>
+                            <div class="progress" style="height:10px" role="progressbar" aria-label="@row.BuildingName bookings">
+                                <div class="progress-bar bg-navy" style="width:@(row.Reservations * 100 / max)%"></div>
+                            </div>
+                        </div>
+                    }
+                    <p class="small text-muted mb-0">GROUP BY over <code>vw_SpotOverview</code>.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-calendar-check me-1"></i>Latest reservations &mdash; dbo.vw_ReservationDetails</div>
+            <div class="card-body">
+                @if (!Model.RecentReservations.Any())
+                {
+                    <p class="text-muted mb-0">No data.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-studyspace align-middle mb-0">
+                            <thead><tr><th>#</th><th>Student</th><th>Room</th><th>When</th><th>Status</th></tr></thead>
+                            <tbody>
+                                @foreach (var row in Model.RecentReservations)
+                                {
+                                    <tr>
+                                        <td>@row.ReservationID</td>
+                                        <td>@row.StudentName<div class="small text-muted">@row.Email</div></td>
+                                        <td>@row.SpotName<div class="small text-muted">@row.BuildingName</div></td>
+                                        <td>@row.StartTime.ToString("dd MMM HH:mm")&ndash;@row.EndTime.ToString("HH:mm")
+                                            <div class="small text-muted">@row.DurationHours h</div></td>
+                                        <td><span class="badge bg-light text-dark">@row.Status</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

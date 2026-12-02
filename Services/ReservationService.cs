@@ -29,7 +29,13 @@ public class ReservationService
     public const int MaxDaysAhead = 14;
 
     private readonly DataStore _store;
-    public ReservationService(DataStore store) => _store = store;
+    private readonly AppState _appState;
+
+    public ReservationService(DataStore store, AppState appState)
+    {
+        _store = store;
+        _appState = appState;
+    }
 
     public Reservation Create(int spotId, int userId, DateTime start, DateTime end, string? notes)
     {
@@ -60,6 +66,7 @@ public class ReservationService
             var reservation = new Reservation(_store.NextReservationId(), spotId, userId, start, end,
                 string.IsNullOrWhiteSpace(notes) ? null : notes.Trim());
             _store.Reservations.Add(reservation);
+            _appState.RecordReservation();
             return reservation;
         }
     }

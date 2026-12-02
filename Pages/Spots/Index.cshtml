@@ -69,6 +69,63 @@
     }
 }
 
+@if (!Model.Visit.IsFirstVisit || Model.FiltersRestored)
+{
+    <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
+        <span>
+            <i class="bi bi-cookie me-2"></i>
+            @if (!Model.Visit.IsFirstVisit)
+            {
+                <strong>Welcome back.</strong>
+                <span>
+                    Your last visit was @Model.Visit.PreviousVisitText() &mdash; this is visit
+                    #@Model.Visit.VisitNumber, remembered by a cookie in this browser.
+                </span>
+            }
+            else
+            {
+                <strong>Welcome to StudySpace.</strong>
+                <span>This browser will remember your filters for 30 days in a cookie.</span>
+            }
+            @if (Model.FiltersRestored)
+            {
+                <span class="d-block">
+                    Your saved filters were restored from cookies
+                    (@Model.Results.Cards.Count @(Model.Results.Cards.Count == 1 ? "spot matches" : "spots match")).
+                </span>
+            }
+        </span>
+        <form method="post" asp-page-handler="ForgetFilters" class="mb-0">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Clear saved filters</button>
+        </form>
+    </div>
+}
+
+<div class="state-strip mb-4">
+    <div class="state-strip-main">
+        <div class="state-strip-title">
+            <i class="bi bi-broadcast me-1"></i>Campus snapshot
+            <span class="badge bg-navy ms-1">shared cache &middot; all users</span>
+        </div>
+        <div class="small">
+            <strong>@Model.Snapshot.OpenNow</strong> of @Model.Snapshot.TotalSpots spots are open now &middot;
+            <strong>@Model.Snapshot.QuietSpots</strong> are quiet &middot;
+            <strong>@Model.Snapshot.FreeSeats</strong> seats estimated free &middot;
+            busiest building: <strong>@Model.Snapshot.BusiestBuilding</strong>
+        </div>
+        <div class="small text-muted">
+            Cached at @Model.Snapshot.CachedAtText and reused for every visitor for 5 minutes.
+        </div>
+    </div>
+    <div class="state-strip-side">
+        <form method="post" asp-page-handler="RefreshSnapshot" class="mb-0">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-clockwise me-1"></i>Refresh cache
+            </button>
+        </form>
+    </div>
+</div>
+
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h5 mb-0">Study spots</h2>
     <div class="btn-group btn-group-sm" role="group" aria-label="View">

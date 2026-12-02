@@ -1,12 +1,24 @@
 * StudySpace: Campus Quiet Study Spot Finder
-COMP4701 Web Application Development, Sultan Qaboos University (Project Part 2 implementation)
+COMP4701 Web Application Development, Sultan Qaboos University (Project Phase 2)
 
-ASP.NET Core Razor Pages (.NET 10, Visual Studio 2026) + Bootstrap 5 + jQuery. Data is held in
-in-memory collections of the C# classes.
+ASP.NET Core Razor Pages (.NET 10, Visual Studio 2026) + Bootstrap 5 + jQuery.
+
+Phase 2 parts included:
+- Q1.1  Query string, TempData and Session state (spot filters, booking confirmation,
+        recently viewed spots).
+- Q1.2  Cookies (saved filters + visit counter), Application state (counters in the footer and
+        on the admin dashboard) and Cache state (campus snapshot in IMemoryCache).
+- Q2    SQL Server database: 5 tables, PRIMARY/FOREIGN KEY, CHECK/DEFAULT/NOT NULL/UNIQUE
+        constraints, 2 multi-table views and realistic sample data, read with ADO.NET on /Insights.
 
 * Run
 1. Open the folder in Visual Studio 2026 (File > Open > Project/Solution > StudySpace.csproj).
-2. Press F5 (profile "https"). The browser opens on https://localhost:7080.
+2. Let NuGet restore Microsoft.Data.SqlClient (needs internet once), then press F5 (profile "https").
+   The browser opens on https://localhost:7080.
+3. Create the database once (only the first time):
+   View > SQL Server Object Explorer > (localdb)\MSSQLLocalDB > right-click > New Query,
+   open Database/StudySpaceDB.sql, execute it. Details: Database/README.md.
+4. Open "Campus insights" in the menu to see the database views used by the application.
 
 * Demo accounts
 | Role    | Email                        | Password    |
@@ -14,3 +26,11 @@ in-memory collections of the C# classes.
 | Student | student@student.squ.edu.om   | Student@123 |
 | Admin   | admin@squ.edu.om             | Admin@123   |
 
+* Where each Phase 2 requirement is visible in the UI
+- Q1.1 Session:      /Spots sidebar "Recently viewed" (and TempData alerts after booking/cancel).
+- Q1.2 Cookies:      /Spots remembers filters for 30 days and shows the "Welcome back" banner.
+- Q1.2 Cache:        /Spots "Campus snapshot" strip + "Refresh cache" button (5 min, all users).
+- Q1.2 App state:    footer line on every page, and Admin > Dashboard > Shared state tab.
+- Q2 Database views: /Insights (vw_SpotOverview + vw_ReservationDetails via ADO.NET).
+
+See PHASE2-NOTES.md for the requirement-by-requirement mapping and a demo checklist.
