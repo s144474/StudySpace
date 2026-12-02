@@ -12,6 +12,12 @@ which is untouched and keeps working next to the new code:
 | `TempData` | booking confirmation (`BookingConfirmation.TempDataKey`) and the success/error alerts |
 | `Session` state | "Recently viewed" spots (`AppSession.RecentSpotsKey`, 5 spots, per browser session) |
 
+**Question 3** (direct database access) is implemented in this repository as well: `Services/StudySpaceDb.cs`
+replaces the in-memory `DataStore`, `SpotService` and `ReservationService` with ADO.NET
+`SELECT`/`INSERT`/`UPDATE`/`DELETE`, and the spots pages read `dbo.vw_SpotOverview` — the view created
+for Question 2. The Q1.2 cookie, cache and application-state code was kept and now caches data that is
+read from SQL Server.
+
 The new Q1.2 work deliberately uses the **other** mechanisms, so no feature is implemented twice:
 
 | Q1.2 mechanism | Where |
@@ -107,9 +113,17 @@ so the database is not queried on every refresh of that page.
 
 See `Database/README.md` for the full schema, constraints, views, seed data and troubleshooting.
 
+> **Known boundary (Phase 3 work).** Login still uses the in-memory `UserStore`, so registering a new
+> account does not insert a row into `dbo.Users`. The three demo accounts have the same IDs (1–3) in both
+> places, which keeps the `Reservations`/`StatusReports` foreign keys valid for the seeded accounts.
+> Moving authentication (and registration) to `dbo.Users` is the natural next phase.
+
 ---
 
 ## Demo checklist
+
+> Before the demo, make sure the LocalDB instance is awake: `sqllocaldb start MSSQLLocalDB`
+> (see the error 50 row in `Database/README.md`). Every page in this phase now reads SQL Server.
 
 1. **Session (Q1.1)** — open two spot details in the same browser, go back to `/Spots`: *Recently
    viewed* appears in the sidebar.
@@ -125,6 +139,10 @@ See `Database/README.md` for the full schema, constraints, views, seed data and 
    `Views ▸ vw_SpotOverview ▸ Select Top 1000 Rows`.
 6. **Integration** — `/Insights`: table filled from the view, building filter, *Re-read from SQL
    Server*, and `vw_ReservationDetails` with student names.
+7. **Direct access (Q3)** — log in as the student, create a booking, then run
+   `SELECT * FROM dbo.Reservations` (or refresh `vw_ReservationDetails`) and show the new row was
+   written by the page. Cancel it from *My reservations* and show the row's status changed to
+   `Cancelled` instead of the row disappearing.
 
 ---
 

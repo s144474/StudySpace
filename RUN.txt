@@ -10,6 +10,8 @@ Phase 2 parts included:
         on the admin dashboard) and Cache state (campus snapshot in IMemoryCache).
 - Q2    SQL Server database: 5 tables, PRIMARY/FOREIGN KEY, CHECK/DEFAULT/NOT NULL/UNIQUE
         constraints, 2 multi-table views and realistic sample data, read with ADO.NET on /Insights.
+- Q3    The data pages use direct ADO.NET access (Services/StudySpaceDb.cs): the in-memory
+        collections are gone and SELECT/INSERT/UPDATE/DELETE run against the same database.
 
 * Run
 1. Open the folder in Visual Studio 2026 (File > Open > Project/Solution > StudySpace.csproj).
@@ -32,5 +34,9 @@ Phase 2 parts included:
 - Q1.2 Cache:        /Spots "Campus snapshot" strip + "Refresh cache" button (5 min, all users).
 - Q1.2 App state:    footer line on every page, and Admin > Dashboard > Shared state tab.
 - Q2 Database views: /Insights (vw_SpotOverview + vw_ReservationDetails via ADO.NET).
+- Q3 Direct access:  the spots list, details, booking and admin pages all read/write StudySpaceDB.
+
+NOTE: if a page shows "Cannot create an automatic instance" (LocalDB error 50), start the instance
+once with `sqllocaldb start MSSQLLocalDB` and reload. See Database/README.md, section 6.
 
 See PHASE2-NOTES.md for the requirement-by-requirement mapping and a demo checklist.
