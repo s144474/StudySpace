@@ -33,7 +33,14 @@
     <a class="btn btn-gold btn-sm" asp-page="Create"><i class="bi bi-plus-lg me-1"></i>New reservation</a>
 </div>
 
-@if (!Model.Rows.Any())
+@if (!string.IsNullOrEmpty(Model.LoadError))
+{
+    <div class="alert alert-warning" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@Model.LoadError
+    </div>
+}
+
+@if (!Model.Rows.Any() && string.IsNullOrEmpty(Model.LoadError))
 {
     <div class="empty-state">
         <i class="bi bi-calendar2-x"></i>
@@ -51,25 +58,31 @@ else
             <tbody>
                 @foreach (var row in Model.Rows)
                 {
-                    var r = row.Reservation;
                     <tr>
-                        <td>@r.ReservationID</td>
+                        <td>@row.ReservationID</td>
                         <td>
                             <div class="fw-semibold">@row.SpotName</div>
                             <div class="small text-muted">@row.BuildingName</div>
                         </td>
-                        <td>@r.StartTime.ToString("ddd, d MMM yyyy")</td>
-                        <td>@r.StartTime.ToString("HH:mm") to @r.EndTime.ToString("HH:mm")</td>
-                        <td>@r.Duration.TotalHours.ToString("0.#") h</td>
-                        <td><span class="badge @r.Status.BadgeClass()">@r.Status</span></td>
+                        <td>@row.StartTime.ToString("ddd, d MMM yyyy")</td>
+                        <td>@row.StartTime.ToString("HH:mm") to @row.EndTime.ToString("HH:mm")</td>
+                        <td>@row.Duration.TotalHours.ToString("0.#") h</td>
+                        <td><span class="badge @row.Status.BadgeClass()">@row.Status</span></td>
                         <td class="text-end">
-                            @if (r.Status == ReservationStatus.Confirmed && r.EndTime > DateTime.Now)
+                            @if (row.Status == ReservationStatus.Confirmed && row.EndTime > DateTime.Now)
                             {
                                 <button type="button" class="btn btn-outline-danger btn-sm js-cancel"
-                                        data-id="@r.ReservationID" data-name="@row.SpotName"
-                                        data-action="@Url.Page("/Reservations/Index", "Cancel", new { id = r.ReservationID })">
+                                        data-id="@row.ReservationID" data-name="@row.SpotName"
+                                        data-action="@Url.Page("/Reservations/Index", "Cancel", new { id = row.ReservationID })">
                                     Cancel
                                 </button>
+                            }
+                            @if (row.Status == ReservationStatus.Cancelled)
+                            {
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@row.ReservationID" class="d-inline"
+                                      onsubmit="return confirm('Delete this cancelled reservation from the database?');">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Delete</button>
+                                </form>
                             }
                         </td>
                     </tr>

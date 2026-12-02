@@ -14,7 +14,7 @@
         </ol>
     </nav>
     <h1>@s.SpotName</h1>
-    <p>@Model.Building.BuildingName, @Model.Building.CampusZone, room @s.RoomNumber</p>
+    <p>@s.BuildingName, @s.CampusZone, room @s.RoomNumber</p>
 }
 
 @if (!s.IsActive)
@@ -41,11 +41,11 @@
                     <dt class="col-sm-4">Access</dt>
                     <dd class="col-sm-8">@(s.IsBookable ? "Reservation required" : "Walk-in, no booking needed")</dd>
                     <dt class="col-sm-4">Opening hours</dt>
-                    <dd class="col-sm-8">@s.OpeningTime.ToString("HH:mm") to @s.ClosingTime.ToString("HH:mm")</dd>
+                    <dd class="col-sm-8">@s.OpeningText to @s.ClosingText</dd>
                 </dl>
                 <div class="mt-3">
                     <a class="btn btn-outline-secondary btn-sm" href="/Spots?Filter.BuildingId=@s.BuildingID">
-                        <i class="bi bi-building me-1"></i>More spots in @Model.Building.BuildingName
+                        <i class="bi bi-building me-1"></i>More spots in @s.BuildingName
                     </a>
                 </div>
             </div>

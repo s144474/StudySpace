@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Caching.Memory;
 using StudySpace.Models;
 
@@ -18,9 +19,9 @@ public class CampusSnapshot
 }
 
 /// <summary>
-/// Cache state (Q1.2): the campus snapshot is expensive to build (it walks every
-/// spot) and changes slowly, so it is kept in IMemoryCache for five minutes.
-/// One copy is shared by every user of the application.
+/// Cache state (Q1.2): the campus snapshot is expensive to build (it reads every
+/// spot from SQL Server) and changes slowly, so it is kept in IMemoryCache for
+/// five minutes. One copy is shared by every user of the application.
 /// </summary>
 public class CampusSnapshotCache
 {
@@ -28,12 +29,12 @@ public class CampusSnapshotCache
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
     private readonly IMemoryCache _cache;
-    private readonly SpotService _spots;
+    private readonly StudySpaceDb _db;
 
-    public CampusSnapshotCache(IMemoryCache cache, SpotService spots)
+    public CampusSnapshotCache(IMemoryCache cache, StudySpaceDb db)
     {
         _cache = cache;
-        _spots = spots;
+        _db = db;
     }
 
     /// <summary>Returns the cached snapshot, building it on the first call (or after it expires).</summary>
@@ -58,23 +59,31 @@ public class CampusSnapshotCache
 
     private CampusSnapshot Build()
     {
-        var results = _spots.Search(new SpotFilter());
-        var cards = results.Cards;
-
-        return new CampusSnapshot
+        try
         {
-            TotalSpots = cards.Count,
-            OpenNow = cards.Count(c => c.Spot.IsOpenNow()),
-            QuietSpots = cards.Count(c => c.Spot.EffectiveNoise == NoiseCategory.Quiet),
-            BookableSpots = cards.Count(c => c.Spot.IsBookable),
-            FreeSeats = cards.Where(c => c.Spot.IsOpenNow()).Sum(c => c.Spot.EstimatedFreeSeats()),
-            BusiestBuilding = cards
-                .GroupBy(c => c.BuildingName)
-                .Select(g => new { Building = g.Key, Seats = g.Sum(c => c.Spot.MaxCapacity) })
-                .OrderByDescending(g => g.Seats)
-                .Select(g => g.Building)
-                .FirstOrDefault() ?? "-",
-            CachedAt = DateTime.Now
-        };
+            var spots = _db.GetSpots(new SpotFilter());
+            var open = spots.Where(s => s.IsOpenNow()).ToList();
+
+            return new CampusSnapshot
+            {
+                TotalSpots = spots.Count,
+                OpenNow = open.Count,
+                QuietSpots = spots.Count(s => s.EffectiveNoise == NoiseCategory.Quiet),
+                BookableSpots = spots.Count(s => s.IsBookable),
+                FreeSeats = open.Sum(s => s.EstimatedFreeSeats()),
+                BusiestBuilding = spots
+                    .GroupBy(s => s.BuildingName)
+                    .Select(g => new { Building = g.Key, Seats = g.Sum(s => s.MaxCapacity) })
+                    .OrderByDescending(g => g.Seats)
+                    .Select(g => g.Building)
+                    .FirstOrDefault() ?? "-",
+                CachedAt = DateTime.Now
+            };
+        }
+        catch (SqlException)
+        {
+            // The page shows the database error itself; keep the cache usable.
+            return new CampusSnapshot { CachedAt = DateTime.Now };
+        }
     }
 }

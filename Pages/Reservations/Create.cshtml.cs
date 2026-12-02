@@ -2,22 +2,18 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Data.SqlClient;
 using StudySpace.Exceptions;
 using StudySpace.Infrastructure;
+using StudySpace.Models;
 using StudySpace.Services;
 
 namespace StudySpace.Pages.Reservations;
 
 public class CreateModel : AppPageModel
 {
-    private readonly SpotService _spots;
-    private readonly ReservationService _reservations;
-
-    public CreateModel(SpotService spots, ReservationService reservations)
-    {
-        _spots = spots;
-        _reservations = reservations;
-    }
+    private readonly StudySpaceDb _db;
+    public CreateModel(StudySpaceDb db) => _db = db;
 
     [BindProperty(SupportsGet = true)]
     public BookingInput Input { get; set; } = new();
@@ -26,6 +22,7 @@ public class CreateModel : AppPageModel
     public int? SpotId { get; set; }
 
     public List<SelectListItem> SpotOptions { get; private set; } = new();
+    public string? LoadError { get; private set; }
 
     public class BookingInput : IValidatableObject
     {
@@ -76,18 +73,20 @@ public class CreateModel : AppPageModel
 
         try
         {
+            var userId = _db.GetUserIdByEmail(CurrentUserEmail)
+                         ?? throw new BusinessRuleException("Your account was not found in the campus database. Use a demo account or create the database first.");
+
             var start = Input.Date!.Value.Date + Input.StartTime!.Value.ToTimeSpan();
             var end = Input.Date!.Value.Date + Input.EndTime!.Value.ToTimeSpan();
-            var reservation = _reservations.Create(Input.SpotId!.Value, CurrentUserId, start, end, Input.Notes);
+            var reservationId = _db.CreateReservation(Input.SpotId!.Value, userId, start, end, Input.Notes);
+            ApplicationState.RecordReservation();
 
-            //TempData carries the confirmation details to the next request
-            var spot = _spots.Get(reservation.SpotID);
-            var building = _spots.GetBuilding(spot.BuildingID);
+            var spot = _db.GetSpot(Input.SpotId.Value);
             var confirmation = new BookingConfirmation
             {
-                ReservationID = reservation.ReservationID,
-                SpotName = spot.SpotName,
-                BuildingName = building.BuildingName,
+                ReservationID = reservationId,
+                SpotName = spot?.SpotName ?? "Study room",
+                BuildingName = spot?.BuildingName ?? string.Empty,
                 StartTime = start,
                 EndTime = end
             };
@@ -100,32 +99,58 @@ public class CreateModel : AppPageModel
             ModelState.AddModelError(string.Empty, ex.Message);
             return Page();
         }
+        catch (SqlException ex)
+        {
+            ModelState.AddModelError(string.Empty, StudySpaceDb.Friendly(ex));
+            return Page();
+        }
     }
 
     public IActionResult OnGetAvailability(int spotId, DateTime date)
     {
-        var spot = _spots.Find(spotId);
-        if (spot is null) return new JsonResult(new { ok = false, message = "Room not found." }) { StatusCode = 404 };
-
-        var booked = _reservations.GetBookedSlots(spotId, date)
-            .Select(r => new { start = r.StartTime.ToString("HH:mm"), end = r.EndTime.ToString("HH:mm") });
-        return new JsonResult(new
+        try
         {
-            ok = true,
-            hours = $"{spot.OpeningTime:HH\\:mm} to {spot.ClosingTime:HH\\:mm}",
-            booked
-        });
+            var spot = _db.GetSpot(spotId);
+            if (spot is null)
+                return new JsonResult(new { ok = false, message = "Room not found." }) { StatusCode = 404 };
+
+            var booked = _db.GetBookedSlots(spotId, date)
+                .Select(r => new { start = r.StartTime.ToString("HH:mm"), end = r.EndTime.ToString("HH:mm") });
+            return new JsonResult(new
+            {
+                ok = true,
+                hours = $"{spot.OpeningText} to {spot.ClosingText}",
+                booked
+            });
+        }
+        catch (SqlException ex)
+        {
+            return new JsonResult(new { ok = false, message = StudySpaceDb.Friendly(ex) }) { StatusCode = 500 };
+        }
     }
 
     private void LoadOptions()
     {
-        var groups = new Dictionary<string, SelectListGroup>();
-        SpotOptions = _spots.Search(new Models.SpotFilter { BookableOnly = true }).Cards
-            .Select(c =>
+        try
+        {
+            var groups = new Dictionary<string, SelectListGroup>();
+            var options = new List<SelectListItem>();
+
+            foreach (var spot in _db.GetBookableSpots())
             {
-                if (!groups.TryGetValue(c.BuildingName, out var g))
-                    groups[c.BuildingName] = g = new SelectListGroup { Name = c.BuildingName };
-                return new SelectListItem($"{c.Spot.SpotName} ({c.Spot.MaxCapacity} seats)", c.Spot.SpotID.ToString()) { Group = g };
-            }).ToList();
+                if (!groups.TryGetValue(spot.BuildingName, out var group))
+                    groups[spot.BuildingName] = group = new SelectListGroup { Name = spot.BuildingName };
+
+                options.Add(new SelectListItem(
+                    $"{spot.SpotName} ({spot.MaxCapacity} seats)", spot.SpotID.ToString()) { Group = group });
+            }
+
+            SpotOptions = options;
+        }
+        catch (SqlException ex)
+        {
+            LoadError = StudySpaceDb.Friendly(ex);
+            SpotOptions = new List<SelectListItem>();
+        }
     }
 }

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using StudySpace.Exceptions;
 using StudySpace.Infrastructure;
 using StudySpace.Models;
@@ -9,12 +10,11 @@ namespace StudySpace.Pages.Spots;
 
 public class DetailsModel : AppPageModel
 {
-    private readonly SpotService _spots;
-    public DetailsModel(SpotService spots) => _spots = spots;
+    private readonly StudySpaceDb _db;
+    public DetailsModel(StudySpaceDb db) => _db = db;
 
-    public StudySpot Spot { get; private set; } = null!;
-    public Building Building { get; private set; } = null!;
-    public List<StatusReport> Reports { get; private set; } = new();
+    public SpotRow Spot { get; private set; } = null!;
+    public List<ReportRow> Reports { get; private set; } = new();
 
     [BindProperty]
     public ReportInput Input { get; set; } = new();
@@ -35,12 +35,40 @@ public class DetailsModel : AppPageModel
 
     public IActionResult OnGet(int id)
     {
-        if (!Load(id)) return NotFound();
+        try
+        {
+            Load(id);
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (SqlException ex)
+        {
+            FlashError(StudySpaceDb.Friendly(ex));
+            return RedirectToPage("/Spots/Index");
+        }
+
         RememberRecent(id);
         return Page();
     }
 
-    public IActionResult OnGetStatus(int id) => Load(id) ? Partial("_StatusPanel", this) : NotFound();
+    public IActionResult OnGetStatus(int id)
+    {
+        try
+        {
+            Load(id);
+            return Partial("_StatusPanel", this);
+        }
+        catch (NotFoundException)
+        {
+            return NotFound();
+        }
+        catch (SqlException ex)
+        {
+            return Content($"<div class=\"alert alert-warning\">{StudySpaceDb.Friendly(ex)}</div>", "text/html");
+        }
+    }
 
     public IActionResult OnPostReport(int id)
     {
@@ -55,21 +83,33 @@ public class DetailsModel : AppPageModel
 
         try
         {
-            _spots.AddReport(id, CurrentUserId, CurrentUserName, Input.Noise!.Value, Input.Occupancy!.Value, Input.Comment);
+            var spot = _db.GetSpot(id);
+            if (spot is null) return Fail(404, $"Study spot #{id} was not found.");
+            if (!spot.IsActive) return Fail(409, "Reports cannot be submitted for a disabled spot.");
+
+            var userId = _db.GetUserIdByEmail(CurrentUserEmail);
+            if (userId is null)
+                return Fail(400, "Your account was not found in the campus database. Run Database/StudySpaceDB.sql or use a demo account.");
+
+            if (_db.HasReportInLastMinutes(id, userId.Value, 5))
+                return Fail(409, "You already reported this spot a moment ago. Please wait 5 minutes before updating it again.");
+
+            _db.InsertReport(id, userId.Value, Input.Noise!.Value, Input.Occupancy!.Value,
+                string.IsNullOrWhiteSpace(Input.Comment) ? null : Input.Comment.Trim());
+            ApplicationState.RecordReport();
+
             return new JsonResult(new { ok = true, message = "Thanks! Your update is now visible to other students." });
         }
-        catch (NotFoundException ex) { return Fail(404, ex.Message); }
-        catch (AppException ex) { return Fail(409, ex.Message); }
+        catch (SqlException ex)
+        {
+            return Fail(500, StudySpaceDb.Friendly(ex));
+        }
     }
 
-    private bool Load(int id)
+    private void Load(int id)
     {
-        var spot = _spots.Find(id);
-        if (spot is null) return false;
-        Spot = spot;
-        Building = _spots.GetBuilding(spot.BuildingID);
-        Reports = _spots.GetReports(id);
-        return true;
+        Spot = _db.GetSpot(id) ?? throw new NotFoundException($"Study spot #{id} was not found.");
+        Reports = _db.GetReports(id);
     }
 
     //Session state: remember the last spots this browser viewed

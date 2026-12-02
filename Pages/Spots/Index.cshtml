@@ -20,7 +20,7 @@
         <div class="mb-3">
             <label asp-for="Filter.BuildingId" class="form-label">Building</label>
             <select asp-for="Filter.BuildingId" class="form-select"
-                    asp-items="@(new SelectList(Model.Results.Buildings, "BuildingID", "BuildingName"))">
+                    asp-items="@(new SelectList(Model.Buildings, "BuildingID", "BuildingName"))">
                 <option value="">All buildings</option>
             </select>
         </div>
@@ -91,7 +91,7 @@
             {
                 <span class="d-block">
                     Your saved filters were restored from cookies
-                    (@Model.Results.Cards.Count @(Model.Results.Cards.Count == 1 ? "spot matches" : "spots match")).
+                    (@Model.Spots.Count @(Model.Spots.Count == 1 ? "spot matches" : "spots match")).
                 </span>
             }
         </span>
@@ -135,7 +135,7 @@
 </div>
 
 <div id="results" aria-live="polite">
-    <partial name="_SpotCards" model="Model.Results" />
+    <partial name="_SpotCards" model="Model" />
 </div>
 
 @section Scripts {

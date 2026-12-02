@@ -2,12 +2,19 @@
 @model StudySpace.Pages.Admin.DashboardModel
 @{
     ViewData["Title"] = "Admin dashboard";
-    int maxUsage = Math.Max(1, Model.Usage.Max(u => u.Reservations));
+    int maxUsage = Model.Usage.Count == 0 ? 1 : Math.Max(1, Model.Usage.Max(u => u.Reservations));
 }
 
 @section PageHeader {
     <h1>Admin dashboard</h1>
     <p>Manage study spots, moderate live reports and oversee reservations.</p>
+}
+
+@if (!string.IsNullOrEmpty(Model.LoadError))
+{
+    <div class="alert alert-warning" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>@Model.LoadError
+    </div>
 }
 
 <div class="row g-3 mb-4">
@@ -35,15 +42,14 @@
             <table class="table table-studyspace align-middle">
                 <thead><tr><th>Spot</th><th>Building</th><th>Noise policy</th><th>Seats</th><th>Hours</th><th>Status</th><th></th></tr></thead>
                 <tbody>
-                    @foreach (var c in Model.Spots)
+                    @foreach (var s in Model.Spots)
                     {
-                        var s = c.Spot;
                         <tr class="@(s.IsActive ? "" : "row-disabled")">
                             <td><div class="fw-semibold">@s.SpotName</div><div class="small text-muted">@s.RoomNumber @(s.IsBookable ? "(bookable)" : "")</div></td>
-                            <td>@c.BuildingName</td>
+                            <td>@s.BuildingName</td>
                             <td><span class="badge @s.NoiseCategory.BadgeClass()">@s.NoiseCategory</span></td>
                             <td>@s.MaxCapacity</td>
-                            <td>@s.OpeningTime.ToString("HH:mm") to @s.ClosingTime.ToString("HH:mm")</td>
+                            <td>@s.OpeningText to @s.ClosingText</td>
                             <td><span class="badge @(s.IsActive ? "bg-success" : "bg-secondary")">@(s.IsActive ? "Enabled" : "Disabled")</span></td>
                             <td class="text-end text-nowrap">
                                 <a class="btn btn-outline-primary btn-sm" asp-page="EditSpot" asp-route-id="@s.SpotID">Edit</a>
@@ -69,7 +75,7 @@
                     {
                         <tr class="@(r.IsHidden ? "row-disabled" : "")">
                             <td>@r.ReportID</td>
-                            <td>@Model.SpotNameOf(r.SpotID)</td>
+                            <td>@r.SpotName</td>
                             <td>
                                 <span class="badge @r.ReportedNoise.BadgeClass()">@r.ReportedNoise</span>
                                 <span class="badge @r.OccupancyLevel.BadgeClass()">@r.OccupancyLevel</span>
@@ -81,10 +87,14 @@
                                 @if (r.IsHidden) { <span class="badge bg-secondary">Hidden</span> }
                                 else
                                 {
-                                    <form method="post" asp-page-handler="HideReport" asp-route-id="@r.ReportID">
+                                    <form method="post" asp-page-handler="HideReport" asp-route-id="@r.ReportID" class="d-inline">
                                         <button type="submit" class="btn btn-outline-danger btn-sm">Hide</button>
                                     </form>
                                 }
+                                <form method="post" asp-page-handler="DeleteReport" asp-route-id="@r.ReportID" class="d-inline"
+                                      onsubmit="return confirm('Delete report #@r.ReportID from the database?');">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Delete</button>
+                                </form>
                             </td>
                         </tr>
                     }
@@ -99,13 +109,12 @@
             <table class="table table-studyspace align-middle">
                 <thead><tr><th>#</th><th>Room</th><th>Student</th><th>When</th><th>Status</th><th></th></tr></thead>
                 <tbody>
-                    @foreach (var row in Model.Rows)
+                    @foreach (var r in Model.Rows)
                     {
-                        var r = row.Reservation;
                         <tr>
                             <td>@r.ReservationID</td>
-                            <td>@row.SpotName<div class="small text-muted">@row.BuildingName</div></td>
-                            <td>@row.UserName</td>
+                            <td>@r.SpotName<div class="small text-muted">@r.BuildingName</div></td>
+                            <td>@r.UserName</td>
                             <td>@r.StartTime.ToString("ddd d MMM, HH:mm") to @r.EndTime.ToString("HH:mm")</td>
                             <td><span class="badge @r.Status.BadgeClass()">@r.Status</span></td>
                             <td class="text-end">
@@ -129,8 +138,8 @@
         @foreach (var u in Model.Usage)
         {
             <div class="mb-3">
-                <div class="d-flex justify-content-between small"><span>@u.Building (@u.Spots spots)</span><span>@u.Reservations</span></div>
-                <div class="progress" style="height:10px" role="progressbar" aria-label="@u.Building bookings">
+                <div class="d-flex justify-content-between small"><span>@u.BuildingName (@u.Spots spots)</span><span>@u.Reservations</span></div>
+                <div class="progress" style="height:10px" role="progressbar" aria-label="@u.BuildingName bookings">
                     <div class="progress-bar bg-navy" style="width:@(u.Reservations * 100 / maxUsage)%"></div>
                 </div>
             </div>

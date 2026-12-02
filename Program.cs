@@ -31,13 +31,13 @@ builder.Services.AddSingleton<CampusSnapshotCache>();
 
 //Database access (Q2): ADO.NET reads the SQL Server views through this service.
 builder.Services.AddScoped<CampusDb>();
+//Database access (Q3): direct ADO.NET SELECT/INSERT/UPDATE/DELETE for the pages.
+builder.Services.AddSingleton<StudySpaceDb>();
 
 //Application services
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
-builder.Services.AddSingleton<DataStore>();
+builder.Services.AddSingleton<UserStore>();
 builder.Services.AddSingleton<UserService>();
-builder.Services.AddSingleton<SpotService>();
-builder.Services.AddSingleton<ReservationService>();
 
 //Authentication / authorization
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

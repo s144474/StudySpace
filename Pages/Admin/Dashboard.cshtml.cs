@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using StudySpace.Exceptions;
 using StudySpace.Infrastructure;
 using StudySpace.Models;
@@ -10,14 +11,12 @@ namespace StudySpace.Pages.Admin;
 [Authorize(Roles = "Admin")]
 public class DashboardModel : AppPageModel
 {
-    private readonly SpotService _spots;
-    private readonly ReservationService _reservations;
+    private readonly StudySpaceDb _db;
     private readonly CampusSnapshotCache _snapshots;
 
-    public DashboardModel(SpotService spots, ReservationService reservations, AppState appState, CampusSnapshotCache snapshots)
+    public DashboardModel(StudySpaceDb db, AppState appState, CampusSnapshotCache snapshots)
     {
-        _spots = spots;
-        _reservations = reservations;
+        _db = db;
         _snapshots = snapshots;
         AppState = appState;
     }
@@ -27,19 +26,17 @@ public class DashboardModel : AppPageModel
 
     /// <summary>Snapshot read from the shared cache (Q1.2).</summary>
     public CampusSnapshot Snapshot { get; private set; } = new();
-
     public bool SnapshotWasCached { get; private set; }
 
     public int TotalSpots { get; private set; }
     public int ActiveSpots { get; private set; }
     public int ReservationsToday { get; private set; }
     public int UpcomingReservations { get; private set; }
-    public List<SpotCardVm> Spots { get; private set; } = new();
-    public List<StatusReport> Reports { get; private set; } = new();
+    public List<SpotRow> Spots { get; private set; } = new();
+    public List<ReportRow> Reports { get; private set; } = new();
     public List<ReservationRow> Rows { get; private set; } = new();
-    public List<(string Building, int Reservations, int Spots)> Usage { get; private set; } = new();
-
-    public string SpotNameOf(int spotId) => _spots.SpotName(spotId);
+    public List<UsageRow> Usage { get; private set; } = new();
+    public string? LoadError { get; private set; }
 
     public void OnGet() => Load();
 
@@ -47,11 +44,12 @@ public class DashboardModel : AppPageModel
     {
         try
         {
-            var spot = _spots.Get(id);
-            _spots.SetActive(id, !spot.IsActive);
-            FlashSuccess($"{spot.SpotName} is now {(spot.IsActive ? "enabled" : "disabled")}.");
+            var spot = _db.GetSpot(id) ?? throw new NotFoundException($"Study spot #{id} was not found.");
+            _db.SetSpotActive(id, !spot.IsActive);
+            FlashSuccess($"{spot.SpotName} is now {(!spot.IsActive ? "enabled" : "disabled")}.");
         }
         catch (AppException ex) { FlashError(ex.Message); }
+        catch (SqlException ex) { FlashError(StudySpaceDb.Friendly(ex)); }
         return RedirectToPage(null, null, null, "spots");
     }
 
@@ -59,10 +57,23 @@ public class DashboardModel : AppPageModel
     {
         try
         {
-            _spots.HideReport(id);
+            _db.HideReport(id);
             FlashSuccess($"Report #{id} was hidden and the live status was recalculated.");
         }
         catch (AppException ex) { FlashError(ex.Message); }
+        catch (SqlException ex) { FlashError(StudySpaceDb.Friendly(ex)); }
+        return RedirectToPage(null, null, null, "reports");
+    }
+
+    public IActionResult OnPostDeleteReport(int id)
+    {
+        try
+        {
+            _db.DeleteReport(id);
+            FlashSuccess($"Report #{id} was deleted from the database.");
+        }
+        catch (AppException ex) { FlashError(ex.Message); }
+        catch (SqlException ex) { FlashError(StudySpaceDb.Friendly(ex)); }
         return RedirectToPage(null, null, null, "reports");
     }
 
@@ -70,10 +81,11 @@ public class DashboardModel : AppPageModel
     {
         try
         {
-            _reservations.Cancel(id, CurrentUserId, isAdmin: true);
+            _db.CancelReservation(id, 0, isAdmin: true);
             FlashSuccess($"Reservation #{id} was cancelled.");
         }
         catch (AppException ex) { FlashError(ex.Message); }
+        catch (SqlException ex) { FlashError(StudySpaceDb.Friendly(ex)); }
         return RedirectToPage(null, null, null, "reservations");
     }
 
@@ -87,16 +99,24 @@ public class DashboardModel : AppPageModel
 
     private void Load()
     {
-        Spots = _spots.Search(new SpotFilter(), includeInactive: true).Cards;
-        TotalSpots = Spots.Count;
-        ActiveSpots = Spots.Count(c => c.Spot.IsActive);
-        Reports = _spots.RecentReports(15);
-        Rows = _reservations.GetRows();
-        ReservationsToday = Rows.Count(r => r.Reservation.StartTime.Date == DateTime.Today && r.Reservation.Status != ReservationStatus.Cancelled);
-        UpcomingReservations = Rows.Count(r => r.Reservation.IsUpcoming(DateTime.Now));
-        Usage = _reservations.UsageByBuilding();
+        try
+        {
+            Spots = _db.GetSpots(new SpotFilter(), includeInactive: true);
+            Reports = _db.GetRecentReports(15);
+            Rows = _db.GetReservations();
+            Usage = _db.GetUsageByBuilding();
 
-        SnapshotWasCached = _snapshots.IsCached;
-        Snapshot = _snapshots.Get();
+            TotalSpots = Spots.Count;
+            ActiveSpots = Spots.Count(s => s.IsActive);
+            ReservationsToday = Rows.Count(r => r.StartTime.Date == DateTime.Today && r.Status != ReservationStatus.Cancelled);
+            UpcomingReservations = Rows.Count(r => r.Status == ReservationStatus.Confirmed && r.StartTime > DateTime.Now);
+
+            SnapshotWasCached = _snapshots.IsCached;
+            Snapshot = _snapshots.Get();
+        }
+        catch (SqlException ex)
+        {
+            LoadError = StudySpaceDb.Friendly(ex);
+        }
     }
 }

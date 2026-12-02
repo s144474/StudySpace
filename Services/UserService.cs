@@ -6,10 +6,10 @@ namespace StudySpace.Services;
 
 public class UserService
 {
-    private readonly DataStore _store;
+    private readonly UserStore _store;
     private readonly IPasswordHasher<User> _hasher;
 
-    public UserService(DataStore store, IPasswordHasher<User> hasher)
+    public UserService(UserStore store, IPasswordHasher<User> hasher)
     {
         _store = store;
         _hasher = hasher;

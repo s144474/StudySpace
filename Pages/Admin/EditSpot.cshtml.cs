@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Data.SqlClient;
 using StudySpace.Exceptions;
 using StudySpace.Infrastructure;
 using StudySpace.Models;
@@ -12,8 +13,8 @@ namespace StudySpace.Pages.Admin;
 [Authorize(Roles = "Admin")]
 public class EditSpotModel : AppPageModel
 {
-    private readonly SpotService _spots;
-    public EditSpotModel(SpotService spots) => _spots = spots;
+    private readonly StudySpaceDb _db;
+    public EditSpotModel(StudySpaceDb db) => _db = db;
 
     [BindProperty] public SpotInput Input { get; set; } = new();
     public SelectList BuildingOptions { get; private set; } = null!;
@@ -75,20 +76,29 @@ public class EditSpotModel : AppPageModel
 
     public IActionResult OnGet(int? id)
     {
-        LoadOptions();
-        if (id is null) return Page();
-
-        var spot = _spots.Find(id.Value);
-        if (spot is null) return NotFound();
-
-        Input = new SpotInput
+        try
         {
-            SpotID = spot.SpotID, BuildingID = spot.BuildingID, SpotName = spot.SpotName, RoomNumber = spot.RoomNumber,
-            MaxCapacity = spot.MaxCapacity, NoiseCategory = spot.NoiseCategory, HasPowerOutlets = spot.HasPowerOutlets,
-            IsBookable = spot.IsBookable, IsActive = spot.IsActive, OpeningTime = spot.OpeningTime,
-            ClosingTime = spot.ClosingTime, MaintenanceNotice = spot.MaintenanceNotice
-        };
-        return Page();
+            LoadOptions();
+            if (id is null) return Page();
+
+            var spot = _db.GetSpot(id.Value);
+            if (spot is null) return NotFound();
+
+            Input = new SpotInput
+            {
+                SpotID = spot.SpotID, BuildingID = spot.BuildingID, SpotName = spot.SpotName,
+                RoomNumber = spot.RoomNumber, MaxCapacity = spot.MaxCapacity,
+                NoiseCategory = spot.NoiseCategory, HasPowerOutlets = spot.HasPowerOutlets,
+                IsBookable = spot.IsBookable, IsActive = spot.IsActive, OpeningTime = spot.OpeningTime,
+                ClosingTime = spot.ClosingTime, MaintenanceNotice = spot.MaintenanceNotice
+            };
+            return Page();
+        }
+        catch (SqlException ex)
+        {
+            FlashError(StudySpaceDb.Friendly(ex));
+            return RedirectToPage("Dashboard", null, null, "spots");
+        }
     }
 
     public IActionResult OnPost(int? id)
@@ -98,16 +108,33 @@ public class EditSpotModel : AppPageModel
 
         try
         {
-            var spot = new StudySpot(Input.SpotID, Input.BuildingID!.Value, Input.SpotName.Trim(),
-                string.IsNullOrWhiteSpace(Input.RoomNumber) ? null : Input.RoomNumber.Trim(),
-                Input.MaxCapacity!.Value, Input.NoiseCategory, Input.HasPowerOutlets, Input.IsBookable,
-                Input.OpeningTime, Input.ClosingTime)
+            var form = new SpotForm
             {
+                SpotID = Input.SpotID,
+                BuildingID = Input.BuildingID!.Value,
+                SpotName = Input.SpotName.Trim(),
+                RoomNumber = string.IsNullOrWhiteSpace(Input.RoomNumber) ? null : Input.RoomNumber.Trim(),
+                MaxCapacity = Input.MaxCapacity!.Value,
+                NoiseCategory = Input.NoiseCategory,
+                HasPowerOutlets = Input.HasPowerOutlets,
+                IsBookable = Input.IsBookable,
                 IsActive = Input.IsActive,
-                MaintenanceNotice = Input.MaintenanceNotice
+                OpeningTime = Input.OpeningTime!.Value,
+                ClosingTime = Input.ClosingTime!.Value,
+                MaintenanceNotice = string.IsNullOrWhiteSpace(Input.MaintenanceNotice) ? null : Input.MaintenanceNotice.Trim()
             };
-            var saved = _spots.Save(spot);
-            FlashSuccess($"{saved.SpotName} was {(Input.SpotID == 0 ? "created" : "updated")}.");
+
+            if (form.SpotID == 0)
+            {
+                _db.InsertSpot(form);
+                FlashSuccess($"{form.SpotName} was created.");
+            }
+            else
+            {
+                _db.UpdateSpot(form);
+                FlashSuccess($"{form.SpotName} was updated.");
+            }
+
             return RedirectToPage("Dashboard", null, null, "spots");
         }
         catch (AppException ex)
@@ -115,8 +142,23 @@ public class EditSpotModel : AppPageModel
             ModelState.AddModelError(string.Empty, ex.Message);
             return Page();
         }
+        catch (SqlException ex)
+        {
+            ModelState.AddModelError(string.Empty, StudySpaceDb.Friendly(ex));
+            return Page();
+        }
     }
 
-    private void LoadOptions() =>
-        BuildingOptions = new SelectList(_spots.GetBuildings(), nameof(Building.BuildingID), nameof(Building.BuildingName));
+    private void LoadOptions()
+    {
+        try
+        {
+            BuildingOptions = new SelectList(_db.GetBuildings(), nameof(BuildingRow.BuildingID), nameof(BuildingRow.BuildingName));
+        }
+        catch (SqlException ex)
+        {
+            FlashError(StudySpaceDb.Friendly(ex));
+            BuildingOptions = new SelectList(new List<BuildingRow>(), nameof(BuildingRow.BuildingID), nameof(BuildingRow.BuildingName));
+        }
+    }
 }

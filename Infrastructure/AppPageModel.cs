@@ -18,6 +18,8 @@ public abstract class AppPageModel : PageModel
 
     protected string CurrentUserName => User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "Student";
 
+    protected string CurrentUserEmail => User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+
     protected bool IsAdmin => User.IsInRole(nameof(UserRole.Admin));
 
     /// <summary>Every page view is counted in the shared application state.</summary>
