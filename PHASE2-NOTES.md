@@ -87,7 +87,7 @@ so the database is not queried on every refresh of that page.
 | 2.1 At least three tables that replace the C# classes | `Database/StudySpaceDB.sql`: `Buildings`, `Users`, `StudySpots`, `Reservations`, `StatusReports` (5 tables) |
 | 2.2 User authentication table (username, password, e-mail, phone) | `dbo.Users` — `UserName`, `PasswordHash`, `Email`, `Phone`, `Role`, `IsActive`, `CreatedAt` |
 | 2.3a Primary keys and foreign keys | `PK_*` on all five tables and five `FK_*` constraints |
-| 2.3b CHECK, DEFAULT, NOT NULL (plus UNIQUE) | 11 CHECK constraints (capacity, noise values, opening hours, end > start, ≤ 180 min bookings, roles, e-mail/phone format, map coordinates), 15 DEFAULT constraints, NOT NULL on every required column, `UQ_Users_UserName`, `UQ_Users_Email`, `UQ_Buildings_BuildingName`, `UQ_StudySpots_Building_Name` |
+| 2.3b CHECK, DEFAULT, NOT NULL (plus UNIQUE) | 19 CHECK constraints (capacity, noise values, opening hours, end > start, ≤ 180 min bookings, roles, e-mail/phone format, map coordinates, field lengths), 15 DEFAULT constraints, NOT NULL on every required column, `UQ_Users_UserName`, `UQ_Users_Email`, `UQ_Buildings_BuildingName`, `UQ_StudySpots_Building_Name` |
 | 2.4 A view over several tables, used by the application | `dbo.vw_SpotOverview` (4 tables) and `dbo.vw_ReservationDetails` (4 tables), read through ADO.NET and displayed on `/Insights` |
 | 2.5 Complete realistic sample data | 4 buildings, 4 accounts, 10 spots, 7 reservations (upcoming/completed/cancelled), 8 status reports (one older than 90 minutes, one hidden) |
 

@@ -67,21 +67,27 @@ The script drops and recreates its own objects, so it can be executed again when
 | `FK_StatusReports_StudySpots` | `StatusReports.SpotID` | `StudySpots.SpotID` |
 | `FK_StatusReports_Users` | `StatusReports.UserID` | `Users.UserID` |
 
-### CHECK constraints (data validation in the database)
+### CHECK constraints — 19 in total (data validation in the database)
 - `CK_StudySpots_MaxCapacity` — capacity between 1 and 500.
 - `CK_StudySpots_NoiseCategory` — only `Quiet`, `Moderate`, `Loud`.
 - `CK_StudySpots_OpeningHours` — `ClosingTime > OpeningTime`.
+- `CK_StudySpots_RoomNumber` — room/zone number at most 20 characters.
 - `CK_Reservations_EndAfterStart` — `EndTime > StartTime`.
 - `CK_Reservations_MaxDuration` — a booking cannot exceed 180 minutes (same rule as
   `ReservationService.MaxHours`).
 - `CK_Reservations_Status` — only `Confirmed`, `Cancelled`, `Completed`.
+- `CK_Reservations_Notes` — notes at most 200 characters.
 - `CK_StatusReports_ReportedNoise` / `CK_StatusReports_OccupancyLevel` — only the enum values.
+- `CK_StatusReports_Comment` — comment at most 140 characters.
 - `CK_Users_Role` — only `Student` or `Admin`.
 - `CK_Users_Email` — must look like an e-mail address.
 - `CK_Users_Phone` — international format (`+968…`), 8–16 characters.
+- `CK_Users_PasswordHash` — a hash is at least 20 characters (never an empty password).
+- `CK_Users_FullName` — at least 3 characters.
 - `CK_Buildings_MapX` / `CK_Buildings_MapY` — map coordinates 0–100 (%).
+- `CK_Buildings_Name` — building name at least 3 characters.
 
-### DEFAULT constraints
+### DEFAULT constraints — 15 in total
 `DF_StudySpots_NoiseCategory` (`Quiet`), `DF_StudySpots_HasPowerOutlets` (`1`),
 `DF_StudySpots_IsBookable` (`0`), `DF_StudySpots_IsActive` (`1`), `DF_StudySpots_OpeningTime` (`08:00`),
 `DF_StudySpots_ClosingTime` (`22:00`), `DF_Reservations_Status` (`Confirmed`),
@@ -148,4 +154,5 @@ stays realistic whenever it is run.
 | Insights page says *"The StudySpaceDB database does not exist yet"* | Run the script (section 1). |
 | *"The tables or views were not found"* | The script stopped halfway — run it again from the top. |
 | *"Cannot open database … login failed"* | Check that LocalDB is running: `sqllocaldb start MSSQLLocalDB`. |
+| *"A network-related or instance-specific error … error: 50 - Local Database Runtime error … Cannot create an automatic instance"* | The app could not start the LocalDB instance on demand. Start it yourself first: `sqllocaldb start MSSQLLocalDB`, wait for *"started"*, then reload `/Insights`. This usually happens right after a LocalDB upgrade (the engine converts `master`/`model`/`msdb` on the first start) or when the instance was stopped while Visual Studio was closed. If it repeats, `sqllocaldb stop MSSQLLocalDB`, `sqllocaldb start MSSQLLocalDB`, and check `sqllocaldb info MSSQLLocalDB` shows `State: Running`. |
 | Connection string error | `appsettings.json` must escape the backslash: `(localdb)\\MSSQLLocalDB`. |
