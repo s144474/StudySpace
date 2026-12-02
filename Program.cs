@@ -33,6 +33,8 @@ builder.Services.AddSingleton<CampusSnapshotCache>();
 builder.Services.AddScoped<CampusDb>();
 //Database access (Q3): direct ADO.NET SELECT/INSERT/UPDATE/DELETE for the pages.
 builder.Services.AddSingleton<StudySpaceDb>();
+//Keeps the on-demand LocalDB instance awake so the first page never waits for a cold start.
+builder.Services.AddHostedService<DatabaseKeepAlive>();
 
 //Application services
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();

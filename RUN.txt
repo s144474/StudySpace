@@ -36,7 +36,10 @@ Phase 2 parts included:
 - Q2 Database views: /Insights (vw_SpotOverview + vw_ReservationDetails via ADO.NET).
 - Q3 Direct access:  the spots list, details, booking and admin pages all read/write StudySpaceDB.
 
-NOTE: if a page shows "Cannot create an automatic instance" (LocalDB error 50), start the instance
-once with `sqllocaldb start MSSQLLocalDB` and reload. See Database/README.md, section 6.
+NOTE: if a page shows "Cannot create an automatic instance" (LocalDB error 50), double-click
+Database\start-db.cmd (or run `sqllocaldb start MSSQLLocalDB` in a normal PowerShell window) and
+reload. The application also wakes the instance when it starts and keeps it awake every 3 minutes
+(Services/DatabaseKeepAlive.cs), so this should not happen during a demo anymore.
+See Database/README.md, section 6.
 
 See PHASE2-NOTES.md for the requirement-by-requirement mapping and a demo checklist.
