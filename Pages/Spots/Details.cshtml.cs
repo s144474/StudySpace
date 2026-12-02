@@ -33,7 +33,12 @@ public class DetailsModel : AppPageModel
         public string? Comment { get; set; }
     }
 
-    public IActionResult OnGet(int id) => Load(id) ? Page() : NotFound();
+    public IActionResult OnGet(int id)
+    {
+        if (!Load(id)) return NotFound();
+        RememberRecent(id);
+        return Page();
+    }
 
     public IActionResult OnGetStatus(int id) => Load(id) ? Partial("_StatusPanel", this) : NotFound();
 
@@ -65,6 +70,16 @@ public class DetailsModel : AppPageModel
         Building = _spots.GetBuilding(spot.BuildingID);
         Reports = _spots.GetReports(id);
         return true;
+    }
+
+    //Session state: remember the last spots this browser viewed
+    private void RememberRecent(int id)
+    {
+        var ids = AppSession.Get<List<int>>(HttpContext.Session, AppSession.RecentSpotsKey) ?? new List<int>();
+        ids.Remove(id);
+        ids.Insert(0, id);
+        if (ids.Count > 5) ids.RemoveRange(5, ids.Count - 5);
+        AppSession.Set(HttpContext.Session, AppSession.RecentSpotsKey, ids);
     }
 
     private static JsonResult Fail(int status, string message) =>

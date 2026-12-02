@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using StudySpace.Exceptions;
@@ -79,7 +80,19 @@ public class CreateModel : AppPageModel
             var end = Input.Date!.Value.Date + Input.EndTime!.Value.ToTimeSpan();
             var reservation = _reservations.Create(Input.SpotId!.Value, CurrentUserId, start, end, Input.Notes);
 
-            FlashSuccess($"Reservation #{reservation.ReservationID} confirmed for {start:ddd d MMM}, {start:HH:mm} to {end:HH:mm}.");
+            //TempData carries the confirmation details to the next request
+            var spot = _spots.Get(reservation.SpotID);
+            var building = _spots.GetBuilding(spot.BuildingID);
+            var confirmation = new BookingConfirmation
+            {
+                ReservationID = reservation.ReservationID,
+                SpotName = spot.SpotName,
+                BuildingName = building.BuildingName,
+                StartTime = start,
+                EndTime = end
+            };
+            TempData[BookingConfirmation.TempDataKey] = JsonSerializer.Serialize(confirmation);
+
             return RedirectToPage("Index");
         }
         catch (AppException ex)

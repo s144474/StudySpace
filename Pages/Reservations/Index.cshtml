@@ -9,6 +9,19 @@
     <p>Upcoming and past bookings for your account.</p>
 }
 
+@if (Model.Confirmation != null)
+{
+    var confirmation = Model.Confirmation;
+    <div class="alert alert-success d-flex gap-3" role="alert">
+        <i class="bi bi-check-circle-fill fs-4"></i>
+        <div>
+            <h2 class="h6 mb-1">Reservation #@confirmation.ReservationID confirmed</h2>
+            <p class="mb-1"><strong>@confirmation.SpotName</strong>, @confirmation.BuildingName</p>
+            <p class="mb-0">@confirmation.StartTime.ToString("ddd d MMM yyyy, HH:mm") to @confirmation.EndTime.ToString("HH:mm")</p>
+        </div>
+    </div>
+}
+
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <form method="get" class="d-flex align-items-center gap-2" id="statusForm">
         <label asp-for="Status" class="form-label mb-0">Show</label>
