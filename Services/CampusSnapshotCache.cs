@@ -4,7 +4,6 @@ using StudySpace.Models;
 
 namespace StudySpace.Services;
 
-/// <summary>Summary of the campus that is cached for all users.</summary>
 public class CampusSnapshot
 {
     public int TotalSpots { get; set; }
@@ -18,11 +17,6 @@ public class CampusSnapshot
     public string CachedAtText => CachedAt.ToString("HH:mm:ss");
 }
 
-/// <summary>
-/// Cache state (Q1.2): the campus snapshot is expensive to build (it reads every
-/// spot from SQL Server) and changes slowly, so it is kept in IMemoryCache for
-/// five minutes. One copy is shared by every user of the application.
-/// </summary>
 public class CampusSnapshotCache
 {
     public const string CacheKey = "campus-snapshot";
@@ -37,7 +31,6 @@ public class CampusSnapshotCache
         _db = db;
     }
 
-    /// <summary>Returns the cached snapshot, building it on the first call (or after it expires).</summary>
     public CampusSnapshot Get(bool refresh = false)
     {
         if (refresh) _cache.Remove(CacheKey);
@@ -54,7 +47,6 @@ public class CampusSnapshotCache
         return snapshot;
     }
 
-    /// <summary>True when the next Get() would rebuild the snapshot.</summary>
     public bool IsCached => _cache.TryGetValue(CacheKey, out _);
 
     private CampusSnapshot Build()
@@ -82,7 +74,6 @@ public class CampusSnapshotCache
         }
         catch (SqlException)
         {
-            // The page shows the database error itself; keep the cache usable.
             return new CampusSnapshot { CachedAt = DateTime.Now };
         }
     }

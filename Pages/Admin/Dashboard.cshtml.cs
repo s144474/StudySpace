@@ -21,10 +21,8 @@ public class DashboardModel : AppPageModel
         AppState = appState;
     }
 
-    /// <summary>Application state shared by every visitor (Q1.2).</summary>
     public AppState AppState { get; }
 
-    /// <summary>Snapshot read from the shared cache (Q1.2).</summary>
     public CampusSnapshot Snapshot { get; private set; } = new();
     public bool SnapshotWasCached { get; private set; }
 
@@ -89,7 +87,6 @@ public class DashboardModel : AppPageModel
         return RedirectToPage(null, null, null, "reservations");
     }
 
-    /// <summary>Drops the shared cache entry (cache state, Q1.2).</summary>
     public IActionResult OnPostRefreshCache()
     {
         _snapshots.Get(refresh: true);

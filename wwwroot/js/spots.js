@@ -1,4 +1,3 @@
-//Spot finder live filtering with AJAX list/map toggle and auto-refresh (jQuery)
 $(function () {
     const $form = $('#filterForm');
     const $results = $('#results');

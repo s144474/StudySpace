@@ -20,25 +20,18 @@ public class IndexModel : AppPageModel
     [BindProperty(SupportsGet = true)]
     public SpotFilter Filter { get; set; } = new();
 
-    /// <summary>Rows read directly from dbo.vw_SpotOverview with SqlDataReader.</summary>
     public List<SpotRow> Spots { get; private set; } = new();
 
-    /// <summary>Buildings for the filter list and the campus map.</summary>
     public List<BuildingRow> Buildings { get; private set; } = new();
 
-    /// <summary>Recent spots, kept in session state (Q1.1).</summary>
     public List<SpotRow> RecentSpots { get; private set; } = new();
 
-    /// <summary>Cached campus summary shared by all users (cache state, Q1.2).</summary>
     public CampusSnapshot Snapshot { get; private set; } = new();
 
-    /// <summary>Previous visit, read from the cookies (cookie state, Q1.2).</summary>
     public CookieVisitInfo Visit { get; private set; } = new();
 
-    /// <summary>True when the filters came back from the browser cookies.</summary>
     public bool FiltersRestored { get; private set; }
 
-    /// <summary>Friendly SQL error shown instead of the page crashing.</summary>
     public string? LoadError { get; private set; }
 
     public void OnGet() => Load(countVisit: true);
@@ -49,7 +42,6 @@ public class IndexModel : AppPageModel
         return Partial("_SpotCards", this);
     }
 
-    /// <summary>Deletes the StudySpace cookies from this browser (cookie state).</summary>
     public IActionResult OnPostForgetFilters()
     {
         FilterCookies.Clear(Response);
@@ -57,7 +49,6 @@ public class IndexModel : AppPageModel
         return RedirectToPage();
     }
 
-    /// <summary>Drops the shared cache entry so the next request rebuilds it.</summary>
     public IActionResult OnPostRefreshSnapshot()
     {
         _snapshots.Get(refresh: true);
@@ -67,8 +58,6 @@ public class IndexModel : AppPageModel
 
     private void Load(bool countVisit)
     {
-        // A request with no query string is a fresh visit: reuse the saved cookies.
-        // A request with a query string means the student just applied filters: save them.
         var hasQueryString = Request.Query.Count > 0;
 
         if (!hasQueryString)
@@ -97,11 +86,9 @@ public class IndexModel : AppPageModel
 
         if (hasQueryString) FilterCookies.Save(Response, Filter);
 
-        // the partial (AJAX) refresh must not count as a new visit
         Visit = countVisit ? FilterCookies.TouchVisit(Request, Response) : FilterCookies.PeekVisit(Request);
     }
 
-    //Session state (Q1.1): the last five spots opened in this browser session
     private List<SpotRow> LoadRecentSpots()
     {
         var recent = new List<SpotRow>();

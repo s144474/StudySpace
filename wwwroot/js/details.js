@@ -1,4 +1,3 @@
-//Spot details submit crowdsourced reports with AJAX and refresh the status panel (jQuery)
 $(function () {
     const $form = $('#reportForm');
     const $msg = $('#reportMessage');

@@ -49,7 +49,6 @@ public class BuildingBookingRow
     public int Reservations { get; set; }
 }
 
-/// <summary>Result of an ExecuteScalar query (a single number).</summary>
 public class ScalarResult
 {
     public bool Ok { get; init; }
@@ -60,10 +59,6 @@ public class ScalarResult
     public static ScalarResult Failed(string error) => new() { Ok = false, Error = error };
 }
 
-/// <summary>
-/// A small result wrapper so a page can show a friendly message instead of an
-/// unhandled exception when the database is not reachable yet.
-/// </summary>
 public class DbResult<T>
 {
     public bool Ok { get; init; }
@@ -74,11 +69,6 @@ public class DbResult<T>
     public static DbResult<T> Failed(string error) => new() { Ok = false, Error = error };
 }
 
-/// <summary>
-/// Direct database access with ADO.NET (Q2.4): SqlConnection, SqlCommand and
-/// SqlDataReader read the SQL Server views vw_SpotOverview and
-/// vw_ReservationDetails. The connection string is kept in appsettings.json.
-/// </summary>
 public class CampusDb
 {
     private readonly string _connectionString;
@@ -92,7 +82,6 @@ public class CampusDb
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(_connectionString);
 
-    /// <summary>SELECT from the multi-table view vw_SpotOverview.</summary>
     public DbResult<SpotOverviewRow> GetSpotOverview()
     {
         const string sql = @"
@@ -127,7 +116,6 @@ public class CampusDb
         });
     }
 
-    /// <summary>SELECT from the multi-table view vw_ReservationDetails.</summary>
     public DbResult<ReservationDetailRow> GetReservationDetails(int take = 10)
     {
         var sql = $@"
@@ -150,7 +138,6 @@ public class CampusDb
         });
     }
 
-    /// <summary>GROUP BY over the view: bookings per building.</summary>
     public DbResult<BuildingBookingRow> GetBookingsPerBuilding()
     {
         const string sql = @"
@@ -169,7 +156,6 @@ public class CampusDb
         });
     }
 
-    /// <summary>ExecuteScalar: the number of rows the view returns.</summary>
     public ScalarResult CountSpotsInView()
     {
         try
