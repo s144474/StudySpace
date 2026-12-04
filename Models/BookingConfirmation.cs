@@ -1,6 +1,5 @@
 namespace StudySpace.Models;
 
-//Passed from the booking page to "My reservations" with TempData
 public class BookingConfirmation
 {
     public const string TempDataKey = "BookingConfirmation";

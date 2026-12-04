@@ -2,7 +2,6 @@ using StudySpace.Models;
 
 namespace StudySpace.Infrastructure;
 
-/// <summary>What the browser cookies told us about this visitor.</summary>
 public class CookieVisitInfo
 {
     public int VisitNumber { get; set; } = 1;
@@ -14,13 +13,6 @@ public class CookieVisitInfo
         PreviousVisit.HasValue ? PreviousVisit.Value.ToString("ddd d MMM yyyy, HH:mm") : "no earlier visit";
 }
 
-/// <summary>
-/// State management with cookies (Q1.2). Two things are kept on the client machine so
-/// they survive closing the browser (unlike the session state used in Q1.1):
-///   - the student's last search filters, and
-///   - the date/number of the previous visits, used for the "welcome back" message.
-/// Cookies live for 30 days and are removed by the "Clear saved filters" button.
-/// </summary>
 public static class FilterCookies
 {
     public const string Prefix = "ss_filter_";
@@ -41,7 +33,6 @@ public static class FilterCookies
         SameSite = SameSiteMode.Lax
     };
 
-    /// <summary>Writes every filter field into its own cookie.</summary>
     public static void Save(HttpResponse response, SpotFilter filter)
     {
         var option = CreateOptions();
@@ -54,7 +45,6 @@ public static class FilterCookies
         response.Cookies.Append(Prefix + "opennow", filter.OpenNow ? "1" : "0", option);
     }
 
-    /// <summary>Reads the cookies back into a filter, or null when nothing was saved.</summary>
     public static SpotFilter? Load(HttpRequest request)
     {
         if (request.Cookies[Prefix + "search"] is null
@@ -84,7 +74,6 @@ public static class FilterCookies
         return filter;
     }
 
-    /// <summary>Reads the visit cookies without changing them.</summary>
     public static CookieVisitInfo PeekVisit(HttpRequest request)
     {
         var info = new CookieVisitInfo();
@@ -93,7 +82,6 @@ public static class FilterCookies
         return info;
     }
 
-    /// <summary>Reads the visit cookies and writes the new visit back to the browser.</summary>
     public static CookieVisitInfo TouchVisit(HttpRequest request, HttpResponse response)
     {
         var info = PeekVisit(request);
@@ -103,7 +91,6 @@ public static class FilterCookies
         return info;
     }
 
-    /// <summary>Deletes all StudySpace cookies from the browser.</summary>
     public static void Clear(HttpResponse response)
     {
         foreach (var key in FilterKeys) response.Cookies.Delete(Prefix + key);

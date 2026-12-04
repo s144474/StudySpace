@@ -5,11 +5,6 @@ using StudySpace.Services;
 
 namespace StudySpace.Pages.Insights;
 
-/// <summary>
-/// Q2.4: this page uses the SQL Server view vw_SpotOverview (four tables joined and
-/// processed in the database) and vw_ReservationDetails, read with ADO.NET.
-/// The result is cached in IMemoryCache for 60 seconds (cache state, Q1.2).
-/// </summary>
 public class IndexModel : AppPageModel
 {
     private const string OverviewCacheKey = "db-spot-overview";
@@ -45,7 +40,6 @@ public class IndexModel : AppPageModel
 
     public void OnGet() => Load();
 
-    /// <summary>Drops the cached view result and reloads it from SQL Server.</summary>
     public IActionResult OnPostRefresh()
     {
         _cache.Remove(OverviewCacheKey);

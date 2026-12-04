@@ -2,17 +2,6 @@ using Microsoft.Data.SqlClient;
 
 namespace StudySpace.Services;
 
-/// <summary>
-/// LocalDB has no Windows service: the instance runs on demand and shuts itself down after a few
-/// idle minutes. The next connection then has to start it again, which can take longer than the
-/// default 15 second connect timeout — that is exactly when a page shows
-/// "Cannot create an automatic instance" (LocalDB error 50).
-///
-/// This background service keeps the instance awake: it opens one cheap connection when the
-/// application starts (with a few retries, because the first start after a reboot or an upgrade is
-/// the slowest) and then every three minutes while the application is running. The instance is
-/// therefore already running before the first visitor opens a page.
-/// </summary>
 public class DatabaseKeepAlive : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(3);
@@ -45,7 +34,6 @@ public class DatabaseKeepAlive : BackgroundService
         }
     }
 
-    /// <summary>First attempt happens immediately, then retries while LocalDB finishes starting.</summary>
     private async Task WarmUpAsync(CancellationToken stoppingToken)
     {
         for (var attempt = 1; attempt <= WarmUpAttempts && !stoppingToken.IsCancellationRequested; attempt++)
@@ -63,7 +51,6 @@ public class DatabaseKeepAlive : BackgroundService
                            "Start the instance with 'sqllocaldb start MSSQLLocalDB' and reload the page.");
     }
 
-    /// <summary>One connection + SELECT 1; opening it also starts a stopped LocalDB instance.</summary>
     private async Task<bool> PingAsync(CancellationToken stoppingToken)
     {
         try
@@ -76,7 +63,6 @@ public class DatabaseKeepAlive : BackgroundService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // message only: a full stack trace every few minutes would flood the log
             _logger.LogDebug("StudySpaceDB warm-up attempt failed: {Message}", ex.Message);
             return false;
         }

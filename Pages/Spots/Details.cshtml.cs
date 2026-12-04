@@ -112,7 +112,6 @@ public class DetailsModel : AppPageModel
         Reports = _db.GetReports(id);
     }
 
-    //Session state: remember the last spots this browser viewed
     private void RememberRecent(int id)
     {
         var ids = AppSession.Get<List<int>>(HttpContext.Session, AppSession.RecentSpotsKey) ?? new List<int>();

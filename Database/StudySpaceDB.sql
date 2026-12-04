@@ -1,30 +1,3 @@
-/* =====================================================================================
-   StudySpace: Campus Quiet Study Spot Finder
-   COMP4701 Web Application Development, Fall 2026
-   PHASE 2 - QUESTION 2: Database Design and Implementation
-   -------------------------------------------------------------------------------------
-   Target DBMS : Microsoft SQL Server (SQL Server Express / LocalDB)
-   Server      : (localdb)\MSSQLLocalDB
-   Database    : StudySpaceDB
-
-   This script creates the complete database for the Phase 1 C# classes
-   (Building, StudySpot, User, Reservation, StatusReport):
-      1. Five relational tables with PRIMARY KEY / FOREIGN KEY constraints
-      2. Data-integrity constraints: CHECK, DEFAULT, NOT NULL, UNIQUE
-      3. Two database views that read from several tables
-      4. Realistic sample data that demonstrates the application's transactions
-
-   How to run (Visual Studio 2026):
-      1. View > SQL Server Object Explorer > (localdb)\MSSQLLocalDB
-      2. Right-click the server > New Query. Paste this whole file and press Execute (Ctrl+Shift+E).
-   How to run (command line):
-      sqlcmd -S "(localdb)\MSSQLLocalDB" -i "Database\StudySpaceDB.sql"
-   The script is re-runnable: it recreates all objects, so it can be executed again at any time.
-===================================================================================== */
-
-/* ---------------------------------------------------------------------------
-   0. Database
---------------------------------------------------------------------------- */
 IF DB_ID(N'StudySpaceDB') IS NULL
 BEGIN
     CREATE DATABASE StudySpaceDB;
@@ -37,9 +10,6 @@ GO
 SET NOCOUNT ON;
 GO
 
-/* ---------------------------------------------------------------------------
-   1. Remove existing objects (child objects first so foreign keys never block)
---------------------------------------------------------------------------- */
 IF OBJECT_ID(N'dbo.vw_SpotOverview', N'V') IS NOT NULL      DROP VIEW dbo.vw_SpotOverview;
 IF OBJECT_ID(N'dbo.vw_ReservationDetails', N'V') IS NOT NULL DROP VIEW dbo.vw_ReservationDetails;
 IF OBJECT_ID(N'dbo.StatusReports', N'U') IS NOT NULL        DROP TABLE dbo.StatusReports;
@@ -49,9 +19,6 @@ IF OBJECT_ID(N'dbo.Users', N'U') IS NOT NULL               DROP TABLE dbo.Users;
 IF OBJECT_ID(N'dbo.Buildings', N'U') IS NOT NULL           DROP TABLE dbo.Buildings;
 GO
 
-/* ---------------------------------------------------------------------------
-   2. Buildings  (parent table for StudySpots)
---------------------------------------------------------------------------- */
 CREATE TABLE dbo.Buildings
 (
     BuildingID    INT            IDENTITY(1,1) NOT NULL,
@@ -68,11 +35,6 @@ CREATE TABLE dbo.Buildings
 );
 GO
 
-/* ---------------------------------------------------------------------------
-   3. Users  (authentication / account table)
-      Holds the login information required by Question 2.2:
-      username, password (hashed), e-mail address and phone number.
---------------------------------------------------------------------------- */
 CREATE TABLE dbo.Users
 (
     UserID        INT            IDENTITY(1,1) NOT NULL,
@@ -96,9 +58,6 @@ CREATE TABLE dbo.Users
 );
 GO
 
-/* ---------------------------------------------------------------------------
-   4. StudySpots  (child of Buildings)
---------------------------------------------------------------------------- */
 CREATE TABLE dbo.StudySpots
 (
     SpotID            INT            IDENTITY(1,1) NOT NULL,
@@ -125,9 +84,6 @@ CREATE TABLE dbo.StudySpots
 );
 GO
 
-/* ---------------------------------------------------------------------------
-   5. Reservations  (child of StudySpots and Users)
---------------------------------------------------------------------------- */
 CREATE TABLE dbo.Reservations
 (
     ReservationID INT            IDENTITY(1,1) NOT NULL,
@@ -146,7 +102,6 @@ CREATE TABLE dbo.Reservations
         REFERENCES dbo.Users (UserID),
     CONSTRAINT CK_Reservations_Status CHECK (Status IN (N'Confirmed', N'Cancelled', N'Completed')),
     CONSTRAINT CK_Reservations_EndAfterStart CHECK (EndTime > StartTime),
-    -- the same 3-hour rule that ReservationService enforces in C#
     CONSTRAINT CK_Reservations_MaxDuration CHECK (DATEDIFF(MINUTE, StartTime, EndTime) <= 180),
     CONSTRAINT CK_Reservations_Notes CHECK (Notes IS NULL OR LEN(Notes) <= 200)
 );
@@ -156,9 +111,6 @@ CREATE INDEX IX_Reservations_Spot_StartTime ON dbo.Reservations (SpotID, StartTi
 CREATE INDEX IX_Reservations_User_StartTime ON dbo.Reservations (UserID, StartTime);
 GO
 
-/* ---------------------------------------------------------------------------
-   6. StatusReports  (child of StudySpots and Users) - crowdsourced live status
---------------------------------------------------------------------------- */
 CREATE TABLE dbo.StatusReports
 (
     ReportID       INT            IDENTITY(1,1) NOT NULL,
@@ -184,19 +136,6 @@ GO
 CREATE INDEX IX_StatusReports_Spot_TimeStamp ON dbo.StatusReports (SpotID, TimeStamp DESC);
 GO
 
-/* =====================================================================================
-   7. VIEWS
-   ===================================================================================== */
-
-/* ---------------------------------------------------------------------------
-   7.1 vw_SpotOverview
-       Reads Buildings + StudySpots + Reservations + StatusReports and processes
-       them in one place:
-         - total and upcoming reservation counts per spot
-         - the latest visible report per spot
-         - the effective (live) noise / occupancy, valid for 90 minutes
-       This is the view used by the web application (Pages/Insights).
---------------------------------------------------------------------------- */
 CREATE VIEW dbo.vw_SpotOverview
 AS
 SELECT
@@ -258,11 +197,6 @@ OUTER APPLY
 ) AS lr;
 GO
 
-/* ---------------------------------------------------------------------------
-   7.2 vw_ReservationDetails
-       Joins Reservations + Users + StudySpots + Buildings so a report can show
-       who booked which room, where, for how long and with which status.
---------------------------------------------------------------------------- */
 CREATE VIEW dbo.vw_ReservationDetails
 AS
 SELECT
@@ -291,11 +225,6 @@ INNER JOIN dbo.Buildings AS b
     ON b.BuildingID = s.BuildingID;
 GO
 
-/* =====================================================================================
-   8. SAMPLE DATA
-   ===================================================================================== */
-
-/* 8.1 Buildings ---------------------------------------------------------- */
 INSERT INTO dbo.Buildings (BuildingName, CampusZone, MapX, MapY) VALUES
     (N'Main Library',          N'Central Zone', 50, 48),
     (N'College of Science',    N'North Zone',   24, 22),
@@ -303,7 +232,6 @@ INSERT INTO dbo.Buildings (BuildingName, CampusZone, MapX, MapY) VALUES
     (N'Student Center',        N'South Zone',   42, 80);
 GO
 
-/* 8.2 Users (username, hashed password, e-mail, phone) ------------------- */
 INSERT INTO dbo.Users (FullName, UserName, Email, Phone, PasswordHash, [Role]) VALUES
     (N'Dr. Salim Al-Busaidi',      N'salim.admin',       N'admin@squ.edu.om',
      N'+96891234567', N'AQAAAAIAAYagAAAAEK3mR7fT2pQ9xLbV8sNwYcJdH4uZaG1oKpXr5tBvM6nE0aSqC=', N'Admin'),
@@ -315,7 +243,6 @@ INSERT INTO dbo.Users (FullName, UserName, Email, Phone, PasswordHash, [Role]) V
      N'+96894567890', N'AQAAAAIAAYagAAAAENb2XrV6mQ8wZdT4kLpJ9cFySaG3oH7uKwE1tRvN5mL0iQdP=', N'Student');
 GO
 
-/* 8.3 StudySpots --------------------------------------------------------- */
 INSERT INTO dbo.StudySpots
     (BuildingID, SpotName, RoomNumber, MaxCapacity, NoiseCategory, HasPowerOutlets, IsBookable, IsActive, OpeningTime, ClosingTime)
 VALUES
@@ -331,30 +258,23 @@ VALUES
     (4, N'Courtyard Tables',             N'Outdoor',24,  N'Moderate', 0, 0, 1, '07:00', '22:00');
 GO
 
--- a maintenance notice (demonstrates the nullable column + admin workflow)
 UPDATE dbo.StudySpots
 SET MaintenanceNotice = N'Whiteboard replacement scheduled on Thursday morning.'
 WHERE SpotName = N'Collaboration Room';
 GO
 
-/* 8.4 Reservations ------------------------------------------------------
-   Dates are relative to the day the script runs, so "upcoming" and "past"
-   reservations stay realistic whenever the script is executed.            */
 DECLARE @today DATETIME2(0) = CAST(CAST(SYSDATETIME() AS DATE) AS DATETIME2(0));
 
 INSERT INTO dbo.Reservations (SpotID, UserID, StartTime, EndTime, Status, Notes) VALUES
-    -- upcoming confirmed bookings
     (2, 2, DATEADD(HOUR, 10, DATEADD(DAY,  1, @today)), DATEADD(HOUR, 12, DATEADD(DAY,  1, @today)), N'Confirmed', N'Group project meeting'),
     (3, 3, DATEADD(HOUR, 14, DATEADD(DAY,  1, @today)), DATEADD(HOUR, 15, DATEADD(DAY,  1, @today)), N'Confirmed', N'Lab report review'),
     (6, 2, DATEADD(HOUR,  9, DATEADD(DAY,  3, @today)), DATEADD(HOUR, 11, DATEADD(DAY,  3, @today)), N'Confirmed', N'Exam revision, one pod each'),
     (8, 4, DATEADD(HOUR, 16, DATEADD(DAY,  2, @today)), DATEADD(HOUR, 18, DATEADD(DAY,  2, @today)), N'Confirmed', N'Software engineering sprint review'),
     (7, 4, DATEADD(HOUR, 11, DATEADD(DAY,  1, @today)), DATEADD(HOUR, 12, DATEADD(DAY,  1, @today)), N'Confirmed', NULL),
-    -- finished and cancelled history
     (2, 3, DATEADD(HOUR, 10, DATEADD(DAY, -2, @today)), DATEADD(HOUR, 12, DATEADD(DAY, -2, @today)), N'Completed', N'Database design session'),
     (3, 2, DATEADD(HOUR, 13, DATEADD(DAY, -5, @today)), DATEADD(HOUR, 14, DATEADD(DAY, -5, @today)), N'Cancelled', N'Room needed for a make-up exam');
 GO
 
-/* 8.5 StatusReports (crowdsourced live status) --------------------------- */
 INSERT INTO dbo.StatusReports (SpotID, UserID, ReportedNoise, OccupancyLevel, Comment, [TimeStamp], IsHidden) VALUES
     (2, 2, N'Quiet',    N'Moderate', N'Few seats left near the windows.',   DATEADD(MINUTE, -12, SYSDATETIME()), 0),
     (4, 3, N'Moderate', N'Crowded',  N'Busy before midterms.',              DATEADD(MINUTE, -25, SYSDATETIME()), 0),
@@ -363,13 +283,9 @@ INSERT INTO dbo.StatusReports (SpotID, UserID, ReportedNoise, OccupancyLevel, Co
     (1, 4, N'Quiet',    N'Moderate', N'Still lots of space on the 2nd floor.', DATEADD(MINUTE, -35, SYSDATETIME()), 0),
     (7, 2, N'Moderate', N'Crowded',  N'Lab groups finishing their projects.', DATEADD(MINUTE, -50, SYSDATETIME()), 0),
     (8, 4, N'Loud',     N'Moderate', N'Music playing in the next room.',     DATEADD(MINUTE, -65, SYSDATETIME()), 0),
-    -- a moderated (hidden) report, as produced by the admin dashboard
     (9, 2, N'Moderate', N'Empty',    N'Incorrect report, hidden by the admin.', DATEADD(MINUTE, -180, SYSDATETIME()), 1);
 GO
 
-/* =====================================================================================
-   9. Verification queries (run automatically as proof that the DB is complete)
-   ===================================================================================== */
 PRINT 'Tables created:';
 SELECT t.name AS TableName,
        (SELECT COUNT(*) FROM sys.columns c WHERE c.object_id = t.object_id) AS Columns

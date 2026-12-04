@@ -16,7 +16,6 @@ public class IndexModel : AppPageModel
     [BindProperty(SupportsGet = true)]
     public ReservationStatus? Status { get; set; }
 
-    /// <summary>Reservation rows read directly from SQL Server with SqlDataReader.</summary>
     public List<ReservationRow> Rows { get; private set; } = new();
     public BookingConfirmation? Confirmation { get; private set; }
     public string? LoadError { get; private set; }
@@ -37,7 +36,6 @@ public class IndexModel : AppPageModel
             LoadError = StudySpaceDb.Friendly(ex);
         }
 
-        //TempData is read once, then removed at the end of this request
         if (TempData[BookingConfirmation.TempDataKey] is string json)
         {
             Confirmation = JsonSerializer.Deserialize<BookingConfirmation>(json);

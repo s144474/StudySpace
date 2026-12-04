@@ -6,7 +6,6 @@ using StudySpace.Models;
 
 namespace StudySpace.Services;
 
-// A row read directly from the database with SqlDataReader.
 public class SpotRow
 {
     public int SpotID { get; set; }
@@ -138,11 +137,6 @@ public class SpotForm
     public string? MaintenanceNotice { get; set; }
 }
 
-/// <summary>
-/// Question 3: direct database access with ADO.NET. Every method below opens a
-/// SqlConnection, builds a parameterised SqlCommand and reads the rows with a
-/// SqlDataReader. There are no in-memory collections and no Entity Framework.
-/// </summary>
 public class StudySpaceDb
 {
     public const int MaxHours = 3;
@@ -165,8 +159,6 @@ public class StudySpaceDb
         FROM dbo.vw_SpotOverview AS v
         INNER JOIN dbo.StudySpots AS s ON s.SpotID = v.SpotID
         WHERE 1 = 1";
-
-    // ---------------------------------------------------------------- SELECTs
 
     public List<BuildingRow> GetBuildings()
     {
@@ -303,7 +295,6 @@ public class StudySpaceDb
 
         connection.Open();
 
-        // Keep the stored status current: a confirmed booking that has ended is completed.
         using (var update = new SqlCommand(
             "UPDATE dbo.Reservations SET Status = N'Completed' WHERE Status = N'Confirmed' AND EndTime <= SYSDATETIME();",
             connection))
@@ -444,8 +435,6 @@ public class StudySpaceDb
         connection.Open();
         return Convert.ToInt32(command.ExecuteScalar()) > 0;
     }
-
-    // ------------------------------------------------- INSERT / UPDATE / DELETE
 
     public int InsertReport(int spotId, int userId, NoiseCategory noise, OccupancyLevel occupancy, string? comment)
     {
@@ -639,8 +628,6 @@ public class StudySpaceDb
         command.Parameters.AddWithValue("@MaintenanceNotice", (object?)form.MaintenanceNotice ?? DBNull.Value);
     }
 
-    // ------------------------------------------------------------- helpers
-
     private bool SpotHasOverlap(int spotId, DateTime start, DateTime end)
     {
         const string sql = @"
@@ -730,7 +717,6 @@ public class StudySpaceDb
     private static ReservationStatus ParseStatus(string value) =>
         Enum.TryParse<ReservationStatus>(value, true, out var parsed) ? parsed : ReservationStatus.Confirmed;
 
-    /// <summary>Friendly message for the common SQL Server errors.</summary>
     public static string Friendly(SqlException ex) => ex.Number switch
     {
         4060 or 911 => "The StudySpaceDB database does not exist yet. Run Database/StudySpaceDB.sql once and reload this page.",

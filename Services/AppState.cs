@@ -1,11 +1,5 @@
 namespace StudySpace.Services;
 
-/// <summary>
-/// Application state (Q1.2): one single object for the whole web application.
-/// Every user of the site reads and updates these values, so the counters are
-/// shared campus-wide. Registered as a singleton in Program.cs, therefore the
-/// object lives until the application (IIS Express process) stops.
-/// </summary>
 public class AppState
 {
     private readonly object _sync = new();

@@ -10,7 +10,6 @@ namespace StudySpace.Infrastructure;
 
 public abstract class AppPageModel : PageModel
 {
-    /// <summary>Application state object shared by every user of the site (Q1.2).</summary>
     protected AppState ApplicationState => HttpContext.RequestServices.GetRequiredService<AppState>();
 
     protected int CurrentUserId =>
@@ -22,7 +21,6 @@ public abstract class AppPageModel : PageModel
 
     protected bool IsAdmin => User.IsInRole(nameof(UserRole.Admin));
 
-    /// <summary>Every page view is counted in the shared application state.</summary>
     public override void OnPageHandlerExecuting(PageHandlerExecutingContext context)
     {
         base.OnPageHandlerExecuting(context);
