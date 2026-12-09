@@ -24,6 +24,7 @@ public class DatabaseKeepAlive : BackgroundService
             return;
         }
 
+        // localdb has no service and goes to sleep when idle, so poke it or the first page after a break times out
         await WarmUpAsync(stoppingToken);
 
         using var timer = new PeriodicTimer(Interval);

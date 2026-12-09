@@ -58,6 +58,7 @@ public class IndexModel : AppPageModel
 
     private void Load(bool countVisit)
     {
+        // no query string means a fresh visit, so bring back whatever this browser saved last time
         var hasQueryString = Request.Query.Count > 0;
 
         if (!hasQueryString)

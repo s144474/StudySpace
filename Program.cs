@@ -12,6 +12,7 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AddPageRoute("/Spots/Index", "");
 });
 
+// session dies when the browser closes, the cookies in FilterCookies are the ones that stick around
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(30);

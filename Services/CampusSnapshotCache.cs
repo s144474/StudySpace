@@ -35,6 +35,7 @@ public class CampusSnapshotCache
     {
         if (refresh) _cache.Remove(CacheKey);
 
+        // five minutes is enough, the numbers barely move and building this walks every spot
         if (!_cache.TryGetValue(CacheKey, out CampusSnapshot? snapshot) || snapshot is null)
         {
             snapshot = Build();

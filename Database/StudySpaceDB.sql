@@ -1,3 +1,4 @@
+-- run this once in sql server object explorer. running it again drops the tables and puts the sample data back
 IF DB_ID(N'StudySpaceDB') IS NULL
 BEGIN
     CREATE DATABASE StudySpaceDB;

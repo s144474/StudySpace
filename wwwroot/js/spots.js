@@ -40,5 +40,6 @@ $(function () {
         refresh();
     });
 
+    // pull the cards again every 30s so the live status doesn't sit there stale
     setInterval(refresh, 30000);
 });

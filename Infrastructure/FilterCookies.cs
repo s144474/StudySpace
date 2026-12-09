@@ -33,6 +33,7 @@ public static class FilterCookies
         SameSite = SameSiteMode.Lax
     };
 
+    // one cookie per field instead of one long string, easier to check in devtools
     public static void Save(HttpResponse response, SpotFilter filter)
     {
         var option = CreateOptions();

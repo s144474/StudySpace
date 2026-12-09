@@ -459,6 +459,7 @@ public class StudySpaceDb
         var spot = GetSpot(spotId)
                    ?? throw new NotFoundException($"Study spot #{spotId} was not found in the database.");
 
+        // same rules as the check constraints in the db, only here we can tell the user what's actually wrong
         if (!spot.IsActive) throw new BusinessRuleException("This study spot is currently disabled and cannot be booked.");
         if (!spot.IsBookable) throw new BusinessRuleException("This spot is walk-in only and cannot be reserved.");
         if (end <= start) throw new BusinessRuleException("The end time must be after the start time.");

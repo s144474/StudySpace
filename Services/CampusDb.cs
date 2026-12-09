@@ -84,6 +84,7 @@ public class CampusDb
 
     public DbResult<SpotOverviewRow> GetSpotOverview()
     {
+        // the view already does the joins and the 90 minute freshness check, so the page just reads it
         const string sql = @"
             SELECT SpotID, SpotName, RoomNumber, BuildingID, BuildingName, CampusZone,
                    NoiseCategory, EffectiveNoise, CurrentOccupancy, MaxCapacity,
