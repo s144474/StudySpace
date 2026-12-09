@@ -99,9 +99,9 @@ wwwroot/                       Bootstrap/jQuery assets, site.css, page scripts
 
 ## Demo video
 
-> **Add the link here after uploading:**
-> `https://github.com/s144474/StudySpace/releases/tag/phase-2` (attach the recording to that release,
-> or paste the YouTube/OneDrive link in this section).
->
-> GitHub releases: *Releases ▸ Draft a new release ▸ choose tag `phase-2` ▸ attach the video file*.
-> A video larger than 100 MB must be attached to a release (not committed to the repository).
+[Phase 2 walkthrough (91 MB)](https://github.com/s144474/StudySpace/releases/download/phase-2/Video.Demonstration.mp4)
+— attached to the [`phase-2` release](https://github.com/s144474/StudySpace/releases/tag/phase-2), and
+also committed in the repository root as `Video Demonstration.mp4`.
+
+Both members walk through the finished application: state management (cookies, application state,
+cache), the SQL Server database with its two views, and the pages that read and write it directly.
